@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.13.0] — 2026-12-24
+
+### ✨ Added
+
+- **Sanity Studio 7 support** — `sanity` peer dependency widened to `^3 || ^4 || ^5 || ^6 || ^7`.
+
+### 🐛 Fixed
+
+- **Meta tags and JSON-LD previews on Studio 7** — both called `useColorScheme` from `sanity`, which Studio 7 removed. They now read the colour scheme from `@sanity/ui`, so they work the same on every supported Studio.
+
+### 🔧 Changed
+
+- **`seofields-pro` requirement raised to `^1.5.0`.** Earlier versions import `useSource`, which no longer exists in Studio 7, and break the Studio build there.
+
 ## [1.12.0] — 2026-09-13
 
 ### ✨ Added

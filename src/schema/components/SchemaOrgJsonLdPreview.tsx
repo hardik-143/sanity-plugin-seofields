@@ -1,7 +1,7 @@
-import {Box, Card, Flex, Stack, Text} from '@sanity/ui'
+import {Box, Card, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
 import {type JSX, useEffect, useMemo, useState} from 'react'
 import type {InputProps} from 'sanity'
-import {useClient, useColorScheme, useFormValue} from 'sanity'
+import {useClient, useFormValue} from 'sanity'
 
 import {tokenizeJson} from '../../utils/syntaxHighlight'
 import {buildSchemaOrgJsonLd, buildSchemaOrgJsonLds} from '../SchemaOrgScripts'
@@ -306,7 +306,7 @@ export function SchemaOrgJsonLdPreview({
   maxSlugItems = 25,
   titleField = 'title',
 }: SchemaOrgJsonLdPreviewProps): JSX.Element {
-  const {scheme} = useColorScheme()
+  const {scheme} = useRootTheme()
   const client = useClient({apiVersion})
   const initialDocument = useMemo(() => normalizeDocument(document), [document])
   const [fetchedDocument, setFetchedDocument] = useState<DocumentRecord | null>(null)

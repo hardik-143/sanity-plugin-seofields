@@ -1,6 +1,6 @@
-import {Box, Button, Card, Flex, Stack, Text} from '@sanity/ui'
+import {Box, Button, Card, Flex, Stack, Text, useRootTheme} from '@sanity/ui'
 import {type ReactElement, useMemo, useState} from 'react'
-import {StringInputProps, useClient, useColorScheme, useFormValue} from 'sanity'
+import {StringInputProps, useClient, useFormValue} from 'sanity'
 
 import {tokenizeHtml} from '../../utils/syntaxHighlight'
 
@@ -62,7 +62,7 @@ const MetaTagsPreview = (props: StringInputProps): ReactElement => {
   const [expanded, setExpanded] = useState(false)
   const [copyLabel, setCopyLabel] = useState('Copy')
 
-  const {scheme} = useColorScheme()
+  const {scheme} = useRootTheme()
   const seoFields = useFormValue([path[0]]) as SeoFieldsValue
   const client = useClient({apiVersion: '2024-01-01'})
   const {projectId = '', dataset = ''} = client.config()

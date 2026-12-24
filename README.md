@@ -4,7 +4,7 @@
 
 **SEO fields, social metadata, Schema.org JSON-LD, AI generation, and SEO health checks for Sanity Studio.**
 
-<p><a href="https://www.npmjs.com/package/sanity-plugin-seofields"><img src="https://img.shields.io/npm/v/sanity-plugin-seofields.svg?color=10b981&label=npm" alt="npm version" /></a> <a href="https://www.npmjs.com/package/sanity-plugin-seofields"><img src="https://img.shields.io/npm/dm/sanity-plugin-seofields.svg?color=2563eb&label=downloads" alt="npm downloads" /></a> <a href="./LICENSE"><img src="https://img.shields.io/npm/l/sanity-plugin-seofields.svg?color=f59e0b" alt="license" /></a> <a href="https://github.com/hardik-143/sanity-plugin-seofields"><img src="https://img.shields.io/github/stars/hardik-143/sanity-plugin-seofields?style=social" alt="GitHub stars" /></a> <a href="https://www.sanity.io"><img src="https://img.shields.io/badge/Sanity-v3%20%7C%20v4%20%7C%20v5%20%7C%20v6-f03e2f?logo=sanity" alt="Sanity" /></a></p>
+<p><a href="https://www.npmjs.com/package/sanity-plugin-seofields"><img src="https://img.shields.io/npm/v/sanity-plugin-seofields.svg?color=10b981&label=npm" alt="npm version" /></a> <a href="https://www.npmjs.com/package/sanity-plugin-seofields"><img src="https://img.shields.io/npm/dm/sanity-plugin-seofields.svg?color=2563eb&label=downloads" alt="npm downloads" /></a> <a href="./LICENSE"><img src="https://img.shields.io/npm/l/sanity-plugin-seofields.svg?color=f59e0b" alt="license" /></a> <a href="https://github.com/hardik-143/sanity-plugin-seofields"><img src="https://img.shields.io/github/stars/hardik-143/sanity-plugin-seofields?style=social" alt="GitHub stars" /></a> <a href="https://www.sanity.io"><img src="https://img.shields.io/badge/Sanity-v3%20%7C%20v4%20%7C%20v5%20%7C%20v6%20%7C%20v7-f03e2f?logo=sanity" alt="Sanity" /></a></p>
 
 [Documentation](https://sanity-plugin-seofields.thehardik.in/docs) ·
 [Quick start](https://sanity-plugin-seofields.thehardik.in/docs/quick-start) ·
@@ -34,14 +34,14 @@ npm install sanity-plugin-seofields
 Peer dependencies:
 
 ```txt
-sanity          ^3 || ^4 || ^5 || ^6
+sanity          ^3 || ^4 || ^5 || ^6 || ^7
 @sanity/icons   >=3
 react           ^18 || ^19
 ```
 
-Sanity Studio 3, 4, 5 and 6 are all supported. Icons are rendered through the root
+Sanity Studio 3, 4, 5, 6 and 7 are all supported. Icons are rendered through the root
 `<Icon symbol="…" />` API from `@sanity/icons`, the one entry point shared by icons v3, v4
-and v5 — so the plugin works on Studio 6 (which ships `@sanity/icons@5`, where the named
+and v5 — so the plugin works on Studio 6 and 7 (which ship `@sanity/icons@5`, where the named
 icon exports such as `ApiIcon` were removed) without dropping older Studios.
 
 ## Quick Start
