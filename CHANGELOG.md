@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.14.0] — 2026-12-26
+
+### ✨ Added
+
+- **Live SEO score in the editor** — a free 0–100 score inside `seoFields`, updated as you type, with the change worth the most points listed first. It uses the same scoring as the dashboard and CLI. On by default; hide it with `seoScore: false`.
+- **Social preview cards** — see how a shared link looks on X, Facebook, LinkedIn and WhatsApp, which field each value comes from, and warnings for missing, small or SVG images. On by default; hide it with `socialPreview: false`.
+- **Mobile Google preview** — `seoPreview` now switches between desktop and mobile. Text is cut by measured pixel width instead of character count.
+- **Copy from meta fields** — one-click buttons on the Open Graph and X title and description fields.
+- **`noArchive` and `noSnippet` robots settings** — included in `buildSeoMeta()`, `buildSeoHead()`, `<SeoMetaTags>` and the meta tags preview.
+- **Paths in `ai.content`** — read nested fields and page-builder arrays with `hero.text`, `sections[].content` or `sections[].columns[].body`.
+
+### 🐛 Fixed
+
+- **Image URLs now count in the SEO score** — an Open Graph or X image given as a URL was reported as missing. Alt text left behind by a removed image no longer counts as an image.
+- **SEO preview URL** — the slug is no longer added to the end of a canonical URL, or repeated when `prefix` already includes it. The full path is shown.
+
+### 🔧 Changed
+
+- **GEO checklist** — the indexable check now also fails on `noSnippet`, because Google does not use such pages in AI Overviews.
+
 ## [1.13.0] — 2026-12-24
 
 ### ✨ Added

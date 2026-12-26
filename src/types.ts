@@ -32,6 +32,8 @@ export interface RobotsSettings {
   noFollow?: boolean
   noTranslate?: boolean
   noImageIndex?: boolean
+  noArchive?: boolean
+  noSnippet?: boolean
 }
 
 // Meta Attribute

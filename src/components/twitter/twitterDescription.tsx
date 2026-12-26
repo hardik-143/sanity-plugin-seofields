@@ -6,6 +6,7 @@ import type {AiConfig} from '../../plugin'
 import {FeedbackType} from '../../types'
 import {getTwitterDescriptionValidation} from '../../utils/seoUtils'
 import SeoGenButton from '../ai/SeoGenButton'
+import CopyFromMetaButton from '../CopyFromMetaButton'
 
 const TwitterDescription = (props: StringInputProps): ReactElement => {
   const {value, renderDefault, path, schemaType, onChange} = props
@@ -29,6 +30,13 @@ const TwitterDescription = (props: StringInputProps): ReactElement => {
   return (
     <Stack space={3}>
       {renderDefault(props)}
+      <CopyFromMetaButton
+        field="description"
+        path={path}
+        value={value}
+        readOnly={props.readOnly}
+        onCopy={(v) => onChange(PatchEvent.from(set(v)))}
+      />
       <SeoGenButton
         field="twitterDescription"
         ai={options?.ai}

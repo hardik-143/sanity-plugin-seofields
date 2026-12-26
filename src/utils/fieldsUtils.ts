@@ -124,6 +124,14 @@ const DEFAULT_FIELD_INFO: Record<AllFieldKeys, {title: string; description: stri
     description:
       'Add alternate language/region versions of this page. Include x-default for the fallback URL.',
   },
+  seoScore: {
+    title: 'SEO Score',
+    description: 'Live score for this document, with what to fix next.',
+  },
+  socialPreview: {
+    title: 'Social Preview',
+    description: 'How a link to this page looks when it is shared.',
+  },
   geoChecklist: {
     title: 'AI Overview Readiness',
     description: 'Checklist of signals that improve visibility in AI-generated overviews.',

@@ -37,7 +37,23 @@ export default defineType({
       description:
         'Enable this to prevent images on this page from appearing in image search results.',
     }),
+    defineField({
+      name: 'noArchive',
+      title: 'No Archive',
+      type: 'boolean',
+      initialValue: false,
+      description:
+        'Enable this to ask search engines not to keep a cached copy of this page. Bing also uses it to limit what Copilot may use. Google no longer shows cached copies, so it ignores this.',
+    }),
+    defineField({
+      name: 'noSnippet',
+      title: 'No Snippet',
+      type: 'boolean',
+      initialValue: false,
+      description:
+        'Enable this to hide the text snippet and video preview in search results. Google also stops using the page in AI Overviews, so leave it off if you want AI visibility.',
+    }),
   ],
   description:
-    'Select how search engines should index, follow links, translate content, and index images on this page.',
+    'Select how search engines should index, follow links, translate content, cache this page, and show snippets and images from it.',
 })

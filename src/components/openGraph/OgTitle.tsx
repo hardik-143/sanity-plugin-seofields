@@ -6,6 +6,7 @@ import type {AiConfig} from '../../plugin'
 import {FeedbackType} from '../../types'
 import {getOgTitleValidation} from '../../utils/seoUtils'
 import SeoGenButton from '../ai/SeoGenButton'
+import CopyFromMetaButton from '../CopyFromMetaButton'
 
 const OgTitle = (props: StringInputProps): ReactNode => {
   const {value, renderDefault, path, schemaType, onChange} = props
@@ -29,6 +30,13 @@ const OgTitle = (props: StringInputProps): ReactNode => {
   return (
     <Stack space={3}>
       {renderDefault(props)}
+      <CopyFromMetaButton
+        field="title"
+        path={path}
+        value={value}
+        readOnly={props.readOnly}
+        onCopy={(v) => onChange(PatchEvent.from(set(v)))}
+      />
       <SeoGenButton
         field="ogTitle"
         ai={options?.ai}

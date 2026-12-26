@@ -78,6 +78,12 @@ export interface AiConfig {
    * - `Record<string, string | string[]>` — per-document-type field(s); use a `default`
    *   key for unlisted types (falls back to `'body'` if omitted)
    *
+   * Each entry is a field name or a path: `hero.text` for a nested field, `sections[].content`
+   * for every array item, `sections[0].content` for one item. Paths can go several levels deep.
+   *
+   * @example
+   * content: ['title', 'sections[].columns[].body']
+   *
    * @example
    * content: ['title', 'excerpt', 'body']
    *
@@ -166,6 +172,8 @@ export type SeoFieldKeys =
   | 'hreflangs'
   | 'geoChecklist'
   | 'metaTagsPreview'
+  | 'seoScore'
+  | 'socialPreview'
 
 export type openGraphFieldKeys =
   | 'openGraphUrl'
@@ -208,6 +216,8 @@ export type SeoObjectFieldName =
   | 'hreflangs'
   | 'geoChecklist'
   | 'metaTagsPreview'
+  | 'seoScore'
+  | 'socialPreview'
   | 'performanceSummary'
 
 /**
@@ -224,7 +234,7 @@ export interface SeoFieldGroup {
    * Field names to include in this group.
    * Use the top-level seoFields field names: `'title'`, `'description'`, `'metaImage'`,
    * `'keywords'`, `'canonicalUrl'`, `'metaAttributes'`, `'robots'`, `'preview'`,
-   * `'openGraph'`, `'twitter'`.
+   * `'openGraph'`, `'twitter'`, `'seoScore'`, `'socialPreview'`.
    */
   fields: SeoObjectFieldName[]
   /** Optional icon displayed next to the tab title. Must be a React component. */
@@ -360,6 +370,18 @@ export interface SeoFieldsPluginConfig {
    * Defaults to `true`.
    */
   metaTagsPreview?: boolean
+  /**
+   * Show the live 0–100 SEO score, with the checks that lose points, inside seoFields.
+   * Uses the same scoring as the SEO Health Dashboard and the CLI. Free.
+   * Defaults to `true`.
+   */
+  seoScore?: boolean
+  /**
+   * Show how a shared link looks on X, Facebook, LinkedIn and WhatsApp inside seoFields.
+   * The domain comes from the Open Graph URL, the canonical URL, or `baseUrl`. Free.
+   * Defaults to `true`.
+   */
+  socialPreview?: boolean
   /**
    * Hosted Search Console and GA4 analytics shown inside documents.
    * Use the same object with `createSeoPerformanceView()` when registering

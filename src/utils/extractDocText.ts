@@ -32,10 +32,37 @@ export function extractFieldText(value: unknown): string {
     .trim()
 }
 
+/**
+ * Read the value(s) at a content path.
+ *
+ * Supports dots for nested objects, `[]` for every array item and `[0]` for one item:
+ * `hero.text`, `sections[].content`, `sections[].columns[].body`, `sections[0].content`.
+ */
+export function resolvePathValues(source: unknown, path: string): unknown[] {
+  // A plain field name wins, so existing configs keep their exact behaviour.
+  if (isRecord(source) && path in source) return [source[path]]
+
+  const steps = path.match(/[^.[\]]+|\[\d*\]/g) ?? []
+  let current: unknown[] = [source]
+  for (const step of steps) {
+    current = current.flatMap((value) => {
+      if (step === '[]') return Array.isArray(value) ? value : []
+      if (step.startsWith('['))
+        return Array.isArray(value) ? [value[Number(step.slice(1, -1))]] : []
+      return isRecord(value) ? [value[step]] : []
+    })
+  }
+  return current.filter((value) => value !== undefined && value !== null)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 export function extractDocText(doc: Record<string, unknown>, bodyField: string | string[]): string {
   const fields = [bodyField].flat()
   const text = fields
-    .map((f) => extractFieldText(doc[f]))
+    .flatMap((f) => resolvePathValues(doc, f).map(extractFieldText))
     .filter(Boolean)
     .join('\n\n')
   return text.slice(0, 4000)

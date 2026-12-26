@@ -38,6 +38,34 @@ describe('extractDocText', () => {
   })
 })
 
+describe('content paths', () => {
+  const block = (text: string) => [{_type: 'block', children: [{_type: 'span', text}]}]
+  const doc = {
+    hero: {text: 'Hero text', cta: 'Buy now'},
+    sections: [
+      {_type: 'a', content: 'First', anchor: 'skip-me', columns: [{body: block('Col 1')}]},
+      {_type: 'b', content: block('Second'), columns: [{body: 'Col 2'}, {body: 'Col 3'}]},
+      {_type: 'c'},
+    ],
+  }
+
+  it.each([
+    ['hero.text', 'Hero text'],
+    ['sections[].content', 'First\n\nSecond'],
+    ['sections[].columns[].body', 'Col 1\n\nCol 2\n\nCol 3'],
+    ['sections[1].content', 'Second'],
+    ['sections[9].content', ''],
+    ['hero[].text', ''],
+    ['missing.path', ''],
+  ])('reads %s', (path, expected) => {
+    expect(extractDocText(doc, path)).toBe(expected)
+  })
+
+  it('prefers a field whose name matches exactly', () => {
+    expect(extractDocText({'a.b': 'literal', a: {b: 'nested'}}, 'a.b')).toBe('literal')
+  })
+})
+
 describe('resolveContentFields', () => {
   it('passes through a plain string', () => {
     expect(resolveContentFields('body', 'page')).toBe('body')

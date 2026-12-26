@@ -26,7 +26,7 @@ type SeoFieldsValue = {
   } | null
   focusKeyword?: string
   canonicalUrl?: string
-  robots?: {noIndex?: boolean} | null
+  robots?: {noIndex?: boolean; noSnippet?: boolean} | null
   keywords?: string[]
 } | null
 
@@ -56,9 +56,11 @@ const GEOChecklist = (props: StringInputProps): ReactElement => {
       },
       {
         id: 'not_noindexed',
-        label: 'Page is indexable (not noindex)',
-        pass: !seoFields?.robots?.noIndex,
-        hint: 'Page is set to noindex — AI overviews cannot cite noindexed pages.',
+        label: 'Page can be indexed and quoted (not noindex or nosnippet)',
+        pass: !seoFields?.robots?.noIndex && !seoFields?.robots?.noSnippet,
+        hint: seoFields?.robots?.noIndex
+          ? 'Page is set to noindex — AI overviews cannot cite noindexed pages.'
+          : 'Page is set to nosnippet — Google does not use its text in AI Overviews.',
       },
       {
         id: 'title_concise',

@@ -16,12 +16,20 @@ import MetaDescription from '../components/meta/MetaDescription'
 import MetaImage from '../components/meta/MetaImage'
 import MetaTagsPreview from '../components/meta/MetaTagsPreview'
 import MetaTitle from '../components/meta/MetaTitle'
+import SeoScore from '../components/SeoScore'
+import SocialPreview from '../components/SocialPreview'
 import {SeoPerformanceUpgradeCard} from '../performanceStub'
-import type {SeoFieldGroup, SeoFieldsPluginConfig, SeoObjectFieldName} from '../plugin'
+import type {
+  SeoFieldGroup,
+  SeoFieldsPluginConfig,
+  SeoObjectFieldName,
+  ValidHiddenFieldKeys,
+} from '../plugin'
 import {
   getFieldHiddenFunction,
   getFieldInfo,
   getKeywordsVisibilityChecker,
+  isFieldHidden,
   withLicense,
 } from '../utils/fieldsUtils'
 import {isEmpty} from '../utils/utils'
@@ -194,6 +202,53 @@ function buildMetaTagsPreviewField(
   ]
 }
 
+function buildSeoScoreField(
+  config: SeoFieldsPluginConfig,
+  fieldGroupMap: Map<SeoObjectFieldName, string[]> | undefined,
+): FieldDefinition[] {
+  if (config.seoScore === false) return []
+  return [
+    withGroup(
+      defineField({
+        name: 'seoScore',
+        ...getFieldInfo('seoScore', config.fieldOverrides),
+        type: 'string',
+        readOnly: true,
+        components: {input: SeoScore},
+        options: {
+          isFieldHidden: (fieldName: ValidHiddenFieldKeys, documentType?: string) =>
+            isFieldHidden(fieldName, config, documentType),
+        } as Record<string, unknown>,
+        hidden: getFieldHiddenFunction('seoScore', config),
+      }),
+      fieldGroupMap,
+    ),
+  ]
+}
+
+function buildSocialPreviewField(
+  config: SeoFieldsPluginConfig,
+  fieldGroupMap: Map<SeoObjectFieldName, string[]> | undefined,
+): FieldDefinition[] {
+  if (config.socialPreview === false) return []
+  return [
+    withGroup(
+      defineField({
+        name: 'socialPreview',
+        ...getFieldInfo('socialPreview', config.fieldOverrides),
+        type: 'string',
+        readOnly: true,
+        components: {input: SocialPreview},
+        options: {
+          ...(config.baseUrl ? {baseUrl: config.baseUrl} : {}),
+        } as Record<string, unknown>,
+        hidden: getFieldHiddenFunction('socialPreview', config),
+      }),
+      fieldGroupMap,
+    ),
+  ]
+}
+
 export default function seoFieldsSchema(config: SeoFieldsPluginConfig = {}): SchemaTypeDefinition {
   const groupsCfg = config.fieldGroups
   const fieldGroupMap = groupsCfg?.length ? buildFieldGroupMap(groupsCfg) : undefined
@@ -205,6 +260,7 @@ export default function seoFieldsSchema(config: SeoFieldsPluginConfig = {}): Sch
     type: 'object',
     ...(sanityGroups ? {groups: sanityGroups} : {}),
     fields: [
+      ...buildSeoScoreField(config, fieldGroupMap),
       withGroup(
         defineField({
           name: 'robots',
@@ -376,6 +432,7 @@ export default function seoFieldsSchema(config: SeoFieldsPluginConfig = {}): Sch
         : []),
       withGroup(openGraph(config) as unknown as FieldDefinition, fieldGroupMap),
       withGroup(twitter(config) as unknown as FieldDefinition, fieldGroupMap),
+      ...buildSocialPreviewField(config, fieldGroupMap),
     ],
   })
 }

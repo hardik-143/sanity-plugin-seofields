@@ -180,7 +180,19 @@ content: {
 }
 ```
 
-Nested Portable Text (e.g. `sections[].columns[].content`) is found automatically — no dot-path notation required.
+Nested Portable Text inside a field is found automatically, so `content: 'sections'` reads the text of every section. That also picks up other strings in the same objects, such as button labels. To read only the text you want, use a path:
+
+```ts
+content: [
+  'title',
+  'hero.text', // nested field
+  'sections[].content', // every section
+  'sections[].columns[].body', // every column of every section
+  'sections[0].content', // first section only
+]
+```
+
+A path that does not exist on a document is skipped.
 
 ---
 

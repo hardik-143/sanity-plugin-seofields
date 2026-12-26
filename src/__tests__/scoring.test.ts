@@ -1,4 +1,4 @@
-import {calculateHealthScore} from '../utils/scoring'
+import {calculateHealthScore, getSeoScoreChecks} from '../utils/scoring'
 
 const fullDoc = {
   seo: {
@@ -166,5 +166,38 @@ describe('calculateHealthScore', () => {
     const doc = {seo: {...fullDoc.seo, keywords: undefined, focusKeyword: undefined}}
     const result = calculateHealthScore(doc)
     expect(result.score).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('social images', () => {
+  const withImage = (fields: Record<string, unknown>) =>
+    calculateHealthScore({
+      seo: {...fullDoc.seo, openGraph: {...fullDoc.seo.openGraph, image: undefined, ...fields}},
+    })
+
+  it('counts an image given as a URL', () => {
+    const result = withImage({imageType: 'url', imageUrl: 'https://example.com/a.png'})
+    expect(result.score).toBe(calculateHealthScore(fullDoc).score)
+    expect(result.issues).not.toContain('Missing OG image')
+  })
+
+  it('does not count alt text left behind by a removed image', () => {
+    expect(withImage({image: {_type: 'image', alt: 'Old'}}).issues).toContain('Missing OG image')
+  })
+})
+
+describe('getSeoScoreChecks', () => {
+  it('has 100 points in total and adds up to the health score', () => {
+    const checks = getSeoScoreChecks(fullDoc.seo)
+    expect(checks.reduce((sum, check) => sum + check.maxPoints, 0)).toBe(100)
+    expect(checks.reduce((sum, check) => sum + check.points, 0)).toBe(
+      calculateHealthScore(fullDoc).score,
+    )
+  })
+
+  it('explains noindex in the breakdown without reporting it as a health issue', () => {
+    const seo = {...fullDoc.seo, robots: {noIndex: true}}
+    expect(getSeoScoreChecks(seo).find(({id}) => id === 'robots')).toMatchObject({points: 0})
+    expect(calculateHealthScore({seo}).issues.join()).not.toContain('No Index')
   })
 })

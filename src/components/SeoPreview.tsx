@@ -1,79 +1,99 @@
-import {Box} from '@sanity/ui'
+import {Button, Card, Flex, Stack, Text} from '@sanity/ui'
 import {type ReactElement, useEffect, useState} from 'react'
 import {StringInputProps, useClient, useFormValue} from 'sanity'
 import styled from 'styled-components'
 
-import {truncate} from '../utils/seoUtils'
+import {
+  getSerpUrlParts,
+  measureText,
+  SERP_FONTS,
+  SERP_LIMITS,
+  type SerpDevice,
+  truncateToWidth,
+} from '../utils/serpPreview'
 
-const PreviewContainer = styled.div`
-  max-width: 600px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+const PreviewContainer = styled.div<{$device: SerpDevice}>`
+  max-width: ${({$device}) => ($device === 'mobile' ? 392 : 632)}px;
+  font-family: Arial, sans-serif;
   background: #ffffff;
   border: 1px solid #dadce0;
   border-radius: 8px;
   overflow: hidden;
 `
 
-const PreviewHeader = styled.div`
-  background: #f8f9fa;
-  padding: 12px 16px;
-  border-bottom: 1px solid #dadce0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-`
-
 const PreviewBody = styled.div`
   padding: 16px;
+  container-type: inline-size;
 `
 
-const SerpUrl = styled.p`
-  margin: 0 0 4px;
-  color: #006621;
+const SiteRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  min-width: 0;
+`
+
+const Favicon = styled.span`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid #dadce0;
+  background: #f1f3f4;
+  color: #4d5156;
   font-size: 13px;
-  line-height: 1.4;
-  word-break: break-word;
+  text-transform: uppercase;
 `
 
-const SerpTitle = styled.h3`
-  margin: 0 0 8px;
-  color: #1a0dab;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.4;
-  word-break: break-word;
+const SiteName = styled.div`
+  color: #202124;
+  font-size: 14px;
+  line-height: 20px;
+`
 
-  &:hover {
-    text-decoration: underline;
-  }
+const SerpUrl = styled.div`
+  color: #4d5156;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`
+
+const SerpTitle = styled.h3<{$device: SerpDevice}>`
+  margin: 0 0 4px;
+  color: #1a0dab;
+  /* Google shows one desktop line, so shrink it to fit a narrow Studio form. */
+  font-size: ${({$device}) => ($device === 'desktop' ? 'min(20px, 3.3cqw)' : '20px')};
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 `
 
 const SerpDescription = styled.p`
   margin: 0;
-  color: #545454;
+  color: #4d5156;
   font-size: 14px;
-  line-height: 1.6;
-  word-break: break-word;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  line-height: 22px;
+  overflow-wrap: anywhere;
 `
 
-const LiveIndicator = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #4f46e5;
-  background: #f0f4ff;
-  padding: 4px 8px;
-  border-radius: 4px;
-`
+const DEVICES: Array<{id: SerpDevice; label: string}> = [
+  {id: 'desktop', label: 'Desktop'},
+  {id: 'mobile', label: 'Mobile'},
+]
+
+interface SeoValue {
+  title?: string
+  description?: string
+  canonicalUrl?: string
+  openGraph?: {siteName?: string}
+  robots?: {noIndex?: boolean; noSnippet?: boolean}
+}
 
 const SeoPreview = (props: StringInputProps): ReactElement => {
   const {path, schemaType} = props
@@ -95,6 +115,7 @@ const SeoPreview = (props: StringInputProps): ReactElement => {
   const titleSuffixInheritColor = options?.titleSuffixInheritColor ?? false
   const titleSuffixQuery = options?.titleSuffixQuery
 
+  const [device, setDevice] = useState<SerpDevice>('desktop')
   const client = useClient({apiVersion: options?.apiVersion ?? '2024-01-01'})
   const [groqTitleSuffix, setGroqTitleSuffix] = useState<string>('')
 
@@ -109,117 +130,131 @@ const SeoPreview = (props: StringInputProps): ReactElement => {
         setGroqTitleSuffix('')
       })
   }, [titleSuffixQuery, client])
-  const parent = useFormValue([path[0]]) || {
-    title: '',
-    description: '',
-    canonicalUrl: '',
-  }
-  const rootDoc: {
-    slug?: {current: string}
-  } = useFormValue([]) || {
-    slug: {current: ''},
-  }
-  const slug: string = rootDoc?.slug?.current || ''
+  const seo = useFormValue(path.slice(0, -1)) as SeoValue | undefined
+  const rootDoc = (useFormValue([]) ?? {}) as {
+    _type?: string
+    slug?: {current?: string}
+  } & Record<string, unknown>
 
-  const {
-    title,
-    description,
-    canonicalUrl: url,
-  } = parent as {
-    title?: string
-    description?: string
-    canonicalUrl?: string
-  }
+  const title = seo?.title?.trim() ?? ''
+  const description = seo?.description?.trim() ?? ''
 
   const getTitleSuffix = (): string => {
     if (titleSuffixQuery) return groqTitleSuffix
     if (!titleSuffixOption) return ''
     if (typeof titleSuffixOption === 'function') {
-      return titleSuffixOption(rootDoc as {_type?: string} & Record<string, unknown>)
+      return titleSuffixOption(rootDoc)
     }
     return titleSuffixOption
   }
   const titleSuffix: string = getTitleSuffix()
 
-  // Build full URL
-  const base = (url || baseUrl)?.replace(/\/+$/, '')
-  const slugStr = String(slug || '').replace(/^\/+/, '')
-  const pref = String(
-    prefixFunction ? prefixFunction(rootDoc as {slug?: {current: string}}) : '',
-  ).replace(/^\/+|\/+$/g, '')
-  const urlPath = [pref, slugStr].filter(Boolean).join('/')
-  const finalUrl = urlPath ? `${base}/${urlPath}` : base
+  const {origin, hostname, segments} = getSerpUrlParts({
+    canonicalUrl: seo?.canonicalUrl,
+    baseUrl,
+    prefix: prefixFunction ? String(prefixFunction(rootDoc) ?? '') : '',
+    slug: rootDoc.slug?.current,
+  })
+  const siteName = seo?.openGraph?.siteName?.trim() || hostname.replace(/^www\./, '')
 
-  // Extract domain for display
-  const domain = (() => {
-    try {
-      const u = new URL(finalUrl || base)
-      return u.hostname
-    } catch {
-      return 'example.com'
-    }
-  })()
-
-  // Format URL display with › separator
-  const urlDisplay = `${domain}${urlPath ? ` › ${urlPath.split('/').slice(-1)[0]}` : ''}`
+  const limits = SERP_LIMITS[device]
+  const suffix = titleSuffix ? ` | ${titleSuffix}` : ''
+  const suffixWidth = suffix ? measureText(suffix, SERP_FONTS.title) : 0
+  const titleWidth = measureText(title, SERP_FONTS.title) + suffixWidth
+  const descriptionWidth = measureText(description, SERP_FONTS.description)
+  const visibleTitle = truncateToWidth(
+    title,
+    Math.max(0, limits.title - suffixWidth),
+    SERP_FONTS.title,
+  )
 
   return (
-    <Box padding={3}>
-      <PreviewContainer>
-        <PreviewHeader>
-          <span
-            style={{
-              fontSize: '11px',
-              color: '#5f6368',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Search Preview
-          </span>
-          <LiveIndicator>
-            <span
-              style={{
-                width: '4px',
-                height: '4px',
-                borderRadius: '50%',
-                backgroundColor: '#4f46e5',
-                display: 'inline-block',
-              }}
-            />
-            Live
-          </LiveIndicator>
-        </PreviewHeader>
+    <Stack space={3} paddingY={2} data-testid="seo-preview">
+      <Flex gap={1} role="group" aria-label="Preview device">
+        {DEVICES.map(({id, label}) => (
+          <Button
+            key={id}
+            mode="bleed"
+            padding={2}
+            fontSize={1}
+            text={label}
+            selected={device === id}
+            aria-pressed={device === id}
+            onClick={() => setDevice(id)}
+          />
+        ))}
+      </Flex>
 
+      {seo?.robots?.noIndex && (
+        <Card padding={3} radius={2} tone="caution">
+          <Text size={1}>No Index is on, so this page will not appear in search results.</Text>
+        </Card>
+      )}
+
+      <PreviewContainer $device={device}>
         <PreviewBody>
-          <SerpUrl>{finalUrl ? urlDisplay : 'example.com › page-url'}</SerpUrl>
-          <SerpTitle>
-            {title && title.length > 0 ? (
+          <SiteRow>
+            <Favicon aria-hidden>{siteName.charAt(0)}</Favicon>
+            <div style={{minWidth: 0}}>
+              <SiteName>{siteName}</SiteName>
+              <SerpUrl>{[origin, ...segments].join(' › ')}</SerpUrl>
+            </div>
+          </SiteRow>
+          <SerpTitle $device={device}>
+            {title ? (
               <>
-                {truncate(title, Math.max(1, 60 - (titleSuffix ? titleSuffix.length + 3 : 0)))}
-                {titleSuffix && (
-                  <span
-                    style={
-                      titleSuffixInheritColor ? undefined : {color: '#70757a', fontWeight: 400}
-                    }
-                  >
-                    {' '}
-                    | {titleSuffix}
+                {visibleTitle}
+                {suffix && (
+                  <span style={titleSuffixInheritColor ? undefined : {color: '#70757a'}}>
+                    {suffix}
                   </span>
                 )}
               </>
             ) : (
-              'Your SEO Title will appear here'
+              'Your SEO title will appear here'
             )}
           </SerpTitle>
-          <SerpDescription>
-            {description && description.length > 0
-              ? truncate(description, 160)
-              : 'Your meta description will show up here. Make it compelling!'}
-          </SerpDescription>
+          {!seo?.robots?.noSnippet && (
+            <SerpDescription>
+              {description
+                ? truncateToWidth(description, limits.description, SERP_FONTS.description)
+                : 'Your meta description will show up here. Make it compelling!'}
+            </SerpDescription>
+          )}
         </PreviewBody>
       </PreviewContainer>
-    </Box>
+
+      <Stack space={2}>
+        <WidthNote label="Title" width={title ? titleWidth : 0} limit={limits.title} />
+        {seo?.robots?.noSnippet ? (
+          <Text size={1} muted>
+            No Snippet is on, so search engines will not show a description.
+          </Text>
+        ) : (
+          <WidthNote label="Description" width={descriptionWidth} limit={limits.description} />
+        )}
+        <Text size={1} muted>
+          Approximate. Google may rewrite titles and descriptions.
+        </Text>
+      </Stack>
+    </Stack>
+  )
+}
+
+function WidthNote({
+  label,
+  width,
+  limit,
+}: {
+  label: string
+  width: number
+  limit: number
+}): ReactElement {
+  const isCut = width > limit
+  return (
+    <Text size={1} muted={!isCut}>
+      {label}: {Math.round(width)} / {limit}px{isCut ? ' (too long, the end will be cut off)' : ''}
+    </Text>
   )
 }
 

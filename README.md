@@ -18,7 +18,8 @@
 ## Features
 
 - Complete `seoFields` object type for title, description, canonical URL, keywords, meta image, robots, Open Graph, X/Twitter, hreflang, and custom meta tags
-- Live SEO preview inside Sanity Studio
+- Live 0–100 SEO score in every document, with the biggest fix listed first
+- Google preview for desktop and mobile, and social cards for X, Facebook, LinkedIn, and WhatsApp
 - Optional SEO Health Dashboard for document audits and CSV/JSON exports
 - AI-assisted SEO copy generation with server-side proxy helpers
 - Schema.org JSON-LD schema types and React/Next.js render helpers

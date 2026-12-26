@@ -103,6 +103,8 @@ export function SeoMetaTags({
     meta.robots?.follow === false ? 'nofollow' : 'follow',
     meta.robots?.notranslate ? 'notranslate' : null,
     meta.robots?.noimageindex ? 'noimageindex' : null,
+    meta.robots?.noarchive ? 'noarchive' : null,
+    meta.robots?.nosnippet ? 'nosnippet' : null,
   ]
     .filter(Boolean)
     .join(', ')

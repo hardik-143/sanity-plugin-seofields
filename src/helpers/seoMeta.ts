@@ -22,11 +22,15 @@ export interface SeoMetadata {
     follow?: boolean
     notranslate?: boolean
     noimageindex?: boolean
+    noarchive?: boolean
+    nosnippet?: boolean
     googleBot?: {
       index?: boolean
       follow?: boolean
       notranslate?: boolean
       noimageindex?: boolean
+      noarchive?: boolean
+      nosnippet?: boolean
     }
   }
   openGraph?: {
@@ -112,6 +116,8 @@ export interface SeoFieldsInput {
     noFollow?: boolean | null
     noTranslate?: boolean | null
     noImageIndex?: boolean | null
+    noArchive?: boolean | null
+    noSnippet?: boolean | null
   } | null
   title?: string | null
   description?: string | null
@@ -302,6 +308,8 @@ function robotsToContent(meta: SeoMetadata): string {
     meta.robots?.follow === false ? 'nofollow' : 'follow',
     meta.robots?.notranslate ? 'notranslate' : null,
     meta.robots?.noimageindex ? 'noimageindex' : null,
+    meta.robots?.noarchive ? 'noarchive' : null,
+    meta.robots?.nosnippet ? 'nosnippet' : null,
   ]
     .filter(Boolean)
     .join(', ')
@@ -365,11 +373,15 @@ export function buildSeoMeta(options: BuildSeoMetaOptions): SeoMetadata {
       follow: !seo?.robots?.noFollow,
       notranslate: !!seo?.robots?.noTranslate,
       noimageindex: !!seo?.robots?.noImageIndex,
+      noarchive: !!seo?.robots?.noArchive,
+      nosnippet: !!seo?.robots?.noSnippet,
       googleBot: {
         index: !seo?.robots?.noIndex,
         follow: !seo?.robots?.noFollow,
         notranslate: !!seo?.robots?.noTranslate,
         noimageindex: !!seo?.robots?.noImageIndex,
+        noarchive: !!seo?.robots?.noArchive,
+        nosnippet: !!seo?.robots?.noSnippet,
       },
     },
     openGraph: {

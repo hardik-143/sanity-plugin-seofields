@@ -173,6 +173,18 @@ describe('buildSeoMeta', () => {
       expect(result.robots?.googleBot?.noimageindex).toBe(true)
     })
 
+    it('should include noarchive and nosnippet in metadata and head tags', () => {
+      const seo = {robots: {noArchive: true, noSnippet: true}}
+      const {robots} = buildSeoMeta({seo})
+      expect(robots).toMatchObject({noarchive: true, nosnippet: true})
+      expect(robots?.googleBot).toMatchObject({noarchive: true, nosnippet: true})
+      expect(buildSeoHead({seo}).meta).toContainEqual({
+        name: 'robots',
+        content: 'index, follow, noarchive, nosnippet',
+      })
+      expect(buildSeoMeta({seo: {}}).robots).toMatchObject({noarchive: false, nosnippet: false})
+    })
+
     it('should have correct openGraph structure', () => {
       const result = buildSeoMeta({
         seo: {

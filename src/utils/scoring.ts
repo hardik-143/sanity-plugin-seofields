@@ -43,6 +43,21 @@ const scoreMetaDescription = (description?: string): {score: number; issues: str
   return {score, issues}
 }
 
+// Removing an image in Studio can leave these behind, so they do not prove an image is set.
+const IMAGE_LEFTOVER_KEYS = new Set(['_type', 'alt', 'hotspot', 'crop'])
+
+const hasImage = (image: unknown): boolean => {
+  if (typeof image === 'string') return image.trim().length > 0
+  if (typeof image !== 'object' || image === null) return false
+  return Object.entries(image).some(([key, value]) => !IMAGE_LEFTOVER_KEYS.has(key) && value)
+}
+
+/** An Open Graph or X image counts whether it was uploaded or given as a URL. */
+const hasSocialImage = (fields?: Record<string, unknown>): boolean => {
+  if (!fields) return false
+  return hasImage(fields.imageType === 'url' ? fields.imageUrl : fields.image)
+}
+
 const scoreOpenGraph = (openGraph?: Record<string, unknown>): {score: number; issues: string[]} => {
   const issues: string[] = []
   let score = 0
@@ -54,7 +69,7 @@ const scoreOpenGraph = (openGraph?: Record<string, unknown>): {score: number; is
     if (openGraph.description) score += 6
     else issues.push('Missing OG description')
 
-    if (openGraph.image) score += 6
+    if (hasSocialImage(openGraph)) score += 6
     else issues.push('Missing OG image')
 
     if (openGraph.type) score += 7
@@ -77,7 +92,7 @@ const scoreTwitterCard = (twitter?: Record<string, unknown>): {score: number; is
     if (twitter.description) score += 5
     else issues.push('Missing Twitter description')
 
-    if (twitter.image) score += 5
+    if (hasSocialImage(twitter)) score += 5
     else issues.push('Missing Twitter image')
   } else {
     issues.push('Twitter Card not configured')
@@ -170,63 +185,100 @@ interface SeoDocument {
   seo?: Record<string, unknown>
 }
 
+export type SeoScoreCheckId =
+  | 'title'
+  | 'description'
+  | 'metaImage'
+  | 'keywords'
+  | 'robots'
+  | 'openGraph'
+  | 'twitter'
+  | 'images'
+
+export interface SeoScoreCheck {
+  id: SeoScoreCheckId
+  label: string
+  points: number
+  maxPoints: number
+  issues: string[]
+}
+
+const scoreImages = (
+  seo: Record<string, unknown>,
+  openGraph?: Record<string, unknown>,
+  twitter?: Record<string, unknown>,
+): {score: number; issues: string[]} => {
+  const missing: string[] = []
+  if (!hasImage(seo.metaImage)) missing.push('meta image')
+  if (!hasSocialImage(openGraph)) missing.push('OG image')
+  if (!hasSocialImage(twitter)) missing.push('Twitter image')
+  return missing.length === 0
+    ? {score: 5, issues: []}
+    : {score: 0, issues: [`Missing images for full score: ${missing.join(', ')}`]}
+}
+
+/**
+ * The health score split into its checks. `calculateHealthScore` is the sum of these,
+ * so the score in the editor, the dashboard and the CLI cannot drift apart.
+ */
+export const getSeoScoreChecks = (seo: Record<string, unknown> = {}): SeoScoreCheck[] => {
+  const title = seo.title as string | undefined
+  const description = seo.description as string | undefined
+  const robots = seo.robots as {noIndex?: boolean} | undefined
+  const openGraph = seo.openGraph as Record<string, unknown> | undefined
+  const twitter = seo.twitter as Record<string, unknown> | undefined
+
+  const toCheck = (
+    id: SeoScoreCheckId,
+    label: string,
+    maxPoints: number,
+    result: {score: number; issues: string[]},
+  ): SeoScoreCheck => ({id, label, maxPoints, points: result.score, issues: result.issues})
+
+  return [
+    toCheck('title', 'Meta title', 15, scoreMetaTitle(title)),
+    toCheck('description', 'Meta description', 15, scoreMetaDescription(description)),
+    toCheck(
+      'metaImage',
+      'Meta image',
+      10,
+      hasImage(seo.metaImage)
+        ? {score: 10, issues: []}
+        : {score: 0, issues: ['Missing meta image']},
+    ),
+    toCheck(
+      'keywords',
+      'Keywords and focus keyword',
+      10,
+      scoreKeywordOptimization(
+        seo.keywords as string[] | undefined,
+        seo.focusKeyword as string | undefined,
+        title,
+        description,
+      ),
+    ),
+    toCheck(
+      'robots',
+      'Visible to search engines',
+      5,
+      robots?.noIndex
+        ? {score: 0, issues: ['No Index is on, so this page will not appear in search results']}
+        : {score: 5, issues: []},
+    ),
+    toCheck('openGraph', 'Open Graph', 25, scoreOpenGraph(openGraph)),
+    toCheck('twitter', 'X card', 15, scoreTwitterCard(twitter)),
+    toCheck('images', 'Images for every channel', 5, scoreImages(seo, openGraph, twitter)),
+  ]
+}
+
 export const calculateHealthScore = (doc: SeoDocument): SeoHealthMetrics => {
   if (!doc.seo) {
     return {score: 0, status: 'missing', issues: ['SEO fields not configured']}
   }
 
-  const seo = doc.seo
-  const title = seo.title as string | undefined
-  const description = seo.description as string | undefined
-  const keywords = seo.keywords as string[] | undefined
-  const focusKeyword = seo.focusKeyword as string | undefined
-  const robots = seo.robots as
-    | {noIndex?: boolean; noFollow?: boolean; noTranslate?: boolean; noImageIndex?: boolean}
-    | undefined
-  const openGraph = seo.openGraph as Record<string, unknown> | undefined
-  const twitter = seo.twitter as Record<string, unknown> | undefined
-  let score = 0
-  const issues: string[] = []
-
-  const titleResult = scoreMetaTitle(title)
-  score += titleResult.score
-  issues.push(...titleResult.issues)
-
-  const descResult = scoreMetaDescription(description)
-  score += descResult.score
-  issues.push(...descResult.issues)
-
-  if (seo.metaImage) score += 10
-  else issues.push('Missing meta image')
-
-  const keywordResult = scoreKeywordOptimization(keywords, focusKeyword, title, description)
-  score += keywordResult.score
-  issues.push(...keywordResult.issues)
-
-  if (robots && !robots.noIndex) score += 5
-  else if (!robots) score += 5
-
-  const ogResult = scoreOpenGraph(openGraph)
-  score += ogResult.score
-  issues.push(...ogResult.issues)
-
-  const twResult = scoreTwitterCard(twitter)
-  score += twResult.score
-  issues.push(...twResult.issues)
-
-  const hasMetaImage = !!seo.metaImage
-  const hasOgImage = !!(openGraph && openGraph.image)
-  const hasTwitterImage = !!(twitter && twitter.image)
-  if (hasMetaImage && hasOgImage && hasTwitterImage) {
-    score += 5
-  } else {
-    const missingImages: string[] = []
-    if (!hasMetaImage) missingImages.push('meta image')
-    if (!hasOgImage) missingImages.push('OG image')
-    if (!hasTwitterImage) missingImages.push('Twitter image')
-    issues.push(`Missing images for full score: ${missingImages.join(', ')}`)
-  }
-
-  const status = getStatusCategory(score)
-  return {score, status, issues}
+  const checks = getSeoScoreChecks(doc.seo)
+  const score = checks.reduce((total, check) => total + check.points, 0)
+  // noindex is usually deliberate, so it costs points but is not reported as an issue.
+  const issues = checks.filter(({id}) => id !== 'robots').flatMap((check) => check.issues)
+  return {score, status: getStatusCategory(score), issues}
 }

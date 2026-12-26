@@ -32,6 +32,8 @@ type SeoFieldsValue = {
     noFollow?: boolean
     noTranslate?: boolean
     noImageIndex?: boolean
+    noArchive?: boolean
+    noSnippet?: boolean
   } | null
   keywords?: string[]
   hreflangs?: Array<{locale: string; url: string}>
@@ -83,6 +85,8 @@ const MetaTagsPreview = (props: StringInputProps): ReactElement => {
       if (seoFields.robots.noFollow) parts.push('nofollow')
       if (seoFields.robots.noTranslate) parts.push('notranslate')
       if (seoFields.robots.noImageIndex) parts.push('noimageindex')
+      if (seoFields.robots.noArchive) parts.push('noarchive')
+      if (seoFields.robots.noSnippet) parts.push('nosnippet')
       if (parts.length) lines.push(`<meta name="robots" content="${parts.join(', ')}" />`)
     }
 
